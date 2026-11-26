@@ -6,7 +6,7 @@ let mode='login',filter='all',files=[],currentUser=null;
 const $=id=>document.getElementById(id);
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));$('submit').textContent=mode==='login'?'Log in ↗':'Create account ↗';});
 $('auth-form').onsubmit=async e=>{e.preventDefault();setStatus('Working…');const email=$('email').value.trim(),password=$('password').value;const result=mode==='signup'?await supabase.auth.signUp({email,password}):await supabase.auth.signInWithPassword({email,password});if(result.error){setStatus(result.error.message);return;}if(mode==='signup'&&!result.data.session){setStatus('Account created! Confirm your email, then sign in.');return;}await showDrive(result.data.user);};
-function setStatus(t){$('status').textContent=t}const prefix=()=>currentUser?.id+'/';
+function setStatus(t){$('status').textContent=t;const driveStatus=$('drive-status');if(driveStatus)driveStatus.textContent=t;}const prefix=()=>currentUser?.id+'/';
 supabase.auth.onAuthStateChange((evt,session)=>{if(session?.user)showDrive(session.user)});
 async function showDrive(user){currentUser=user;$('auth').classList.add('hidden');$('drive').classList.remove('hidden');$('userlabel').textContent=user.email;await loadFiles();}
 async function loadFiles(){if(!currentUser)return;const {data,error}=await supabase.storage.from('vault-files').list(prefix(),{limit:200,sortBy:{column:'name',order:'asc'}});if(error){showError(error.message);return;}files=(data||[]).filter(x=>x.name);render();}
